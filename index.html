@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="记账">
+  <meta name="format-detection" content="telephone=no">
+  <title>记账</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("bookkeeping-theme") || "auto";
+        var dark = t === "dark" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css?v=20261214-3">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <h1 id="app-title">记账</h1>
+      <button id="open-settings" type="button" aria-label="打开设置">设置</button>
+    </header>
+
+    <main id="views">
+      <section id="view-record" class="view active" aria-label="记账">
+        <div id="home-summary" class="home-summary" aria-label="本月概览">
+          <div><span>本月净支出</span><strong id="home-expense">¥0.00</strong></div>
+          <div><span>本月净收入</span><strong id="home-income">¥0.00</strong></div>
+          <div><span>结余</span><strong id="home-balance">¥0.00</strong></div>
+        </div>
+        <div id="template-bar" class="template-bar" hidden></div>
+        <form id="record-form" autocomplete="off" novalidate>
+          <div class="form-head">
+            <h2 id="record-title">记一笔</h2>
+            <span class="form-hint">金额记到分</span>
+          </div>
+
+          <div class="amount-field" id="amount-field">
+            <span class="cny" id="record-sign" aria-hidden="true">¥</span>
+            <input id="record-amount" type="text" inputmode="decimal" enterkeyhint="done"
+                   placeholder="0.00" aria-label="金额" autocomplete="off">
+          </div>
+
+          <div id="record-type" class="seg" role="group" aria-label="收支类型">
+            <button type="button" class="seg-btn active" data-type="expense" aria-pressed="true">支出</button>
+            <button type="button" class="seg-btn" data-type="income" aria-pressed="false">收入</button>
+          </div>
+
+          <div class="cat-head">
+            <span>分类</span>
+            <span id="cat-picked" class="cat-picked">未选择</span>
+          </div>
+          <div id="cat-l1" class="cat-grid" role="group" aria-label="一级分类"></div>
+          <div id="cat-l2" class="cat2-grid" role="group" aria-label="二级分类"></div>
+
+          <div class="field">
+            <label for="record-date">日期</label>
+            <input id="record-date" type="date">
+          </div>
+          <div class="field">
+            <label for="record-payee">去向</label>
+            <input id="record-payee" type="text" maxlength="40" placeholder="店名 / 对方">
+          </div>
+          <div class="field">
+            <label for="record-note">备注</label>
+            <input id="record-note" type="text" maxlength="80" placeholder="可选">
+          </div>
+          <div class="field">
+            <label for="record-tags">标签</label>
+            <input id="record-tags" type="text" maxlength="80" placeholder="可选，空格/逗号分隔">
+          </div>
+
+          <div class="form-actions">
+            <button id="record-cancel" class="btn" type="button" hidden>取消</button>
+            <button id="record-save" class="btn primary" type="submit">保存</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-list" class="view" aria-label="明细">
+        <div class="list-bar">
+          <input id="list-month" type="month" aria-label="选择月份">
+          <span id="list-total" class="list-total"></span>
+        </div>
+        <details id="filter-panel" class="filter-panel">
+          <summary>筛选</summary>
+          <div class="filter-row">
+            <select id="filter-l1" aria-label="分类筛选">
+              <option value="">全部分类</option>
+              <option value="daily">日常开销</option>
+              <option value="ent">娱乐</option>
+              <option value="ai">AI</option>
+              <option value="other">其他</option>
+              <option value="income">收入</option>
+            </select>
+            <select id="filter-type" aria-label="收支筛选">
+              <option value="" selected>全部收支</option>
+              <option value="expense">支出</option>
+              <option value="income">收入</option>
+            </select>
+            <input id="filter-keyword" type="search" placeholder="搜索去向/备注/标签" aria-label="关键词筛选">
+            <button id="filter-apply" type="button" class="apply">应用</button>
+            <button id="filter-clear" type="button">清除</button>
+          </div>
+        </details>
+        <div id="list-root"></div>
+      </section>
+
+      <section id="view-report" class="view" aria-label="报表">
+        <input id="report-month" type="month" aria-label="报表月份">
+        <div id="report-root"></div>
+      </section>
+
+      <section id="view-settings" class="view" aria-label="设置">
+        <div id="settings-root"></div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button type="button" data-view="record" class="active" aria-current="page">记账</button>
+      <button type="button" data-view="list">明细</button>
+      <button type="button" data-view="report">报表</button>
+    </nav>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="js/app.js?v=20261214-3"></script>
+</body>
+</html>
